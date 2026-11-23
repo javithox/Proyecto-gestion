@@ -55,3 +55,8 @@ Usa Java 21 y Maven desde la raíz: `SERVER_PORT=8080 mvn -f backend/pom.xml spr
 # contraseña = admin123456789.
 
 es para que se opere la plataforma
+
+
+## Módulo 3: Repuestos y proveedores
+
+Se incorporó la gestión de repuestos, proveedores, asociaciones de abastecimiento, movimientos de inventario y solicitudes de compra. La descripción de tablas, relaciones, reglas de negocio y endpoints está en [docs/MODULO-3-REPUESTOS-PROVEEDORES.md](docs/MODULO-3-REPUESTOS-PROVEEDORES.md).

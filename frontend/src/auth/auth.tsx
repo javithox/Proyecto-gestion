@@ -78,3 +78,10 @@ export function useAuth() {
   if (!value) throw new Error('useAuth debe utilizarse dentro de AuthProvider')
   return value
 }
+
+// --- Función auxiliar de verificación de permisos ---
+export function puedeEditarOT(usuario: UsuarioPerfil | null): boolean {
+  if (!usuario) return false
+  const rol = usuario.rol?.toUpperCase()
+  return rol === 'ADMIN' || rol === 'TECNICO' || rol === 'ENCARGADO' || rol === 'SUPERVISOR'
+}
