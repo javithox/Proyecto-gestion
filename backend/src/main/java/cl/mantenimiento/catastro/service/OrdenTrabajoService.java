@@ -10,11 +10,14 @@ import cl.mantenimiento.catastro.model.Usuario;
 import cl.mantenimiento.catastro.repository.EquipoRepository;
 import cl.mantenimiento.catastro.repository.OrdenTrabajoRepository;
 import cl.mantenimiento.catastro.repository.UsuarioRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -38,7 +41,11 @@ public class OrdenTrabajoService {
 
     @Transactional
     public OrdenTrabajo crearOrden(OrdenTrabajoRequest dto) {
-        Equipo equipo = equipoRepository.findById(dto.getEquipoId())
+        if (dto.getEquipoId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debes indicar el equipo de la orden.");
+        }
+        Long equipoId = dto.getEquipoId();
+        Equipo equipo = equipoRepository.findById(Objects.requireNonNull(equipoId))
                 .orElseThrow(() -> new IllegalArgumentException("Equipo no encontrado"));
 
         OrdenTrabajo ot = new OrdenTrabajo();
@@ -50,12 +57,12 @@ public class OrdenTrabajoService {
         ot.setEstado(EstadoOT.PENDIENTE);
 
         if (dto.getTecnicoId() != null) {
-            Usuario tecnico = usuarioRepository.findById(dto.getTecnicoId())
+            Long tecnicoId = dto.getTecnicoId();
+            Usuario tecnico = usuarioRepository.findById(Objects.requireNonNull(tecnicoId))
                     .orElseThrow(() -> new IllegalArgumentException("Técnico no encontrado"));
             ot.setTecnicoAsignado(tecnico);
         }
 
-        // Sincronización automática: Cambia el estado del equipo al crear la OT
         if (dto.getTipo() == TipoMantenimiento.CORRECTIVO) {
             equipo.setEstado(EstadoEquipo.DETENIDO);
         } else {
@@ -68,35 +75,49 @@ public class OrdenTrabajoService {
 
     @Transactional
     public OrdenTrabajo actualizarEstado(Long id, EstadoOT nuevoEstado) {
-        OrdenTrabajo ot = ordenTrabajoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Orden de trabajo no encontrada"));
+        if (id == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta el identificador de la orden.");
+        }
+        Long ordenId = id;
+        OrdenTrabajo ot = ordenTrabajoRepository.findById(ordenId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Orden de trabajo no encontrada."));
+
+        EstadoOT estadoActual = ot.getEstado();
+        if (estadoActual == nuevoEstado) {
+            return ot;
+        }
+
+        if (estadoActual == EstadoOT.COMPLETADA || estadoActual == EstadoOT.CANCELADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Una orden finalizada no puede cambiar de estado.");
+        }
+
+        boolean transicionValida = estadoActual == EstadoOT.PENDIENTE
+                || (estadoActual == EstadoOT.EN_PROCESO && nuevoEstado != EstadoOT.PENDIENTE);
+        if (!transicionValida) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La transición de estado solicitada no está permitida.");
+        }
 
         ot.setEstado(nuevoEstado);
         Equipo equipo = ot.getEquipo();
 
-        // Sincronización automática: Cambia el estado del equipo según la evolución de la OT
         if (nuevoEstado == EstadoOT.COMPLETADA || nuevoEstado == EstadoOT.CANCELADA) {
             ot.setFechaCierre(LocalDateTime.now());
-            equipo.setEstado(EstadoEquipo.OPERATIVO);
-            equipoRepository.save(equipo);
-        } else if (nuevoEstado == EstadoOT.EN_PROCESO) {
-            equipo.setEstado(EstadoEquipo.EN_MANTENIMIENTO);
-            equipoRepository.save(equipo);
+            boolean tieneOtraActiva = ordenTrabajoRepository.findByEquipoId(equipo.getId()).stream()
+                    .anyMatch(otra -> !otra.getId().equals(ot.getId())
+                            && (otra.getEstado() == EstadoOT.PENDIENTE
+                                || otra.getEstado() == EstadoOT.EN_PROCESO));
+            if (!tieneOtraActiva) {
+                equipo.setEstado(EstadoEquipo.OPERATIVO);
+                equipoRepository.save(equipo);
+            }
+        } else {
+            ot.setFechaCierre(null);
+            if (nuevoEstado == EstadoOT.EN_PROCESO) {
+                equipo.setEstado(EstadoEquipo.EN_MANTENIMIENTO);
+                equipoRepository.save(equipo);
+            }
         }
 
         return ordenTrabajoRepository.save(ot);
-    }
-    @Transactional
-    public OrdenTrabajo actualizarEstadoConValidacion(Long otId, EstadoOT nuevoEstado, Usuario usuario) {
-        String cod = usuario.getCodigoEmpleado() != null ? usuario.getCodigoEmpleado().toUpperCase() : "";
-        boolean esAdminOJefe = "ADMIN".equalsIgnoreCase(usuario.getRol()) || cod.contains("JEF");
-        boolean esMantenimiento = cod.contains("MAN") || "MANTENIMIENTO".equalsIgnoreCase(usuario.getRol());
-
-        if (!esAdminOJefe && !esMantenimiento) {
-            throw new IllegalStateException("Acceso denegado: Los usuarios 'EMP' solo tienen acceso de lectura.");
-        }
-
-        // Procesa el cambio de estado y la sincronización con el equipo
-        return actualizarEstado(otId, nuevoEstado);
     }
 }

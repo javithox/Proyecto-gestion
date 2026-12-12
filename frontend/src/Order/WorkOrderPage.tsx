@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import AppShell from '../AppShell'
-import { createOrdenTrabajo, equiposApi, getOrdenesTrabajo, updateEstadoOrdenTrabajo } from '../api'
+import { ApiError, createOrdenTrabajo, equiposApi, getOrdenesTrabajo, updateEstadoOrdenTrabajo } from '../api'
 import type { Equipo, EstadoOT, OrdenTrabajo, OrdenTrabajoRequest, TipoMantenimiento } from '../types'
 import { puedeEditarOT, useAuth } from '../auth/auth'
 
@@ -106,7 +106,7 @@ export default function WorkOrderPage() {
       await cargarDatos()
     } catch (err) {
       console.error(err)
-      setError('No se pudo cambiar el estado de la orden.')
+      setError(err instanceof ApiError ? err.message : 'No se pudo cambiar el estado de la orden.')
     }
   }
 

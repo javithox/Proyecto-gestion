@@ -6,6 +6,8 @@ import ProfilePage from './profile/ProfilePage'
 import AdminUsersPage from './admin/AdminUsersPage'
 import InventoryPage from './InventoryPage'
 import { useAuth } from './auth/auth'
+import WorkOrderPage from './Order/WorkOrderPage'
+import PreventivePlanPage from './preventive/PreventivePlanPage'
 
 function RequireUser() {
   const { usuario, loading } = useAuth()
@@ -20,6 +22,8 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireUser />}>
         <Route path="/" element={<EquipmentPage />} />
+        <Route path="/planes" element={<PreventivePlanPage />} />
+        <Route path="/ordenes" element={<WorkOrderPage />} />
         <Route path="/inventario" element={<InventoryPage />} />
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/admin/usuarios" element={<AdminUsersPage />} />

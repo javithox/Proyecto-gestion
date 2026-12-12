@@ -77,6 +77,13 @@ public class ApiExceptionHandler {
         return response(HttpStatus.METHOD_NOT_ALLOWED.value(), "El método HTTP no está permitido para esta operación.");
     }
 
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    public ResponseEntity<Map<String, Object>> manejarErrorDeDominio(RuntimeException ex) {
+        return response(HttpStatus.BAD_REQUEST.value(), ex.getMessage() == null
+            ? "Los datos enviados no permiten completar la operación."
+            : ex.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> manejarError(Exception ex) {
         log.error("Error inesperado al procesar una solicitud de la API", ex);
