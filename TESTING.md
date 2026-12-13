@@ -1,6 +1,6 @@
 # Pruebas unitarias
 
-Documento de referencia para instalar las herramientas y ejecutar las pruebas del backend.
+Documento de referencia para instalar las herramientas y ejecutar las pruebas del backend y frontend.
 
 ## Requisitos
 
@@ -128,19 +128,93 @@ cd ~/Desktop/catastro-equipos
 docker run --rm -v "$PWD/backend":/app -w /app maven:3.9-eclipse-temurin-21 mvn clean test
 ```
 
-## Ubicación recomendada de las pruebas
+## Pruebas del frontend
 
-Las pruebas unitarias deben crearse dentro de:
+### Entrar al frontend
 
-```text
-backend/src/test/java/
+```bash
+cd ~/Desktop/catastro-equipos/frontend
 ```
 
-La estructura debe reproducir el paquete del código probado. Por ejemplo:
+### Ejecutar todas las pruebas frontend
+
+```bash
+npm test
+```
+
+### Ejecutar las pruebas en modo observación
+
+```bash
+npm run test:watch
+```
+
+Vitest vuelve a ejecutar las pruebas automáticamente cuando se modifica un archivo.
+
+### Generar reporte de cobertura
+
+```bash
+npm run test:coverage
+```
+
+El reporte HTML se genera en:
 
 ```text
-backend/src/test/java/cl/mantenimiento/catastro/service/OrdenTrabajoServiceTest.java
+frontend/coverage/
 ```
+
+Puedes abrirlo desde una terminal:
+
+```bash
+xdg-open coverage/index.html
+```
+
+### Ejecutar un archivo específico
+
+Ejemplo para las pruebas de la página de login:
+
+```bash
+npm test -- src/login/LoginPage.test.tsx
+```
+
+Ejemplo para las pruebas de permisos:
+
+```bash
+npm test -- src/auth/auth.test.ts
+```
+
+Ejemplo para las pruebas de la API:
+
+```bash
+npm test -- src/api.test.ts
+```
+
+### Ubicación de las pruebas frontend
+
+Las pruebas pueden colocarse junto al código probado:
+
+```text
+frontend/src/login/LoginPage.test.tsx
+frontend/src/auth/auth.test.ts
+frontend/src/api.test.ts
+frontend/src/test/setup.ts
+```
+
+Los archivos de pruebas utilizan los sufijos:
+
+```text
+.test.ts
+.test.tsx
+.spec.ts
+.spec.tsx
+```
+
+### Herramientas utilizadas
+
+- Vitest: ejecutor y framework de pruebas.
+- jsdom: entorno DOM para simular el navegador.
+- React Testing Library: renderizado e interacción con componentes React.
+- jest-dom: comprobaciones adicionales como `toBeInTheDocument`.
+- User Event: simulación de escritura y clics.
 
 ## Solución rápida de errores
 
