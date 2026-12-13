@@ -64,7 +64,7 @@ export default function AppShell({ active = 'equipos', children, equipmentCount,
           <div className="nav-caption">MANTENIMIENTO</div>
           <Link
             className={`nav-item ${active === 'equipos' ? 'active' : ''}`}
-            to="/"
+            to="/catrastro"
             aria-current={active === 'equipos' ? 'page' : undefined}
             onClick={closeMenu}
           >

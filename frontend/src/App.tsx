@@ -21,7 +21,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireUser />}>
-        <Route path="/" element={<EquipmentPage />} />
+        <Route path="/catrastro" element={<EquipmentPage />} />
         <Route path="/planes" element={<PreventivePlanPage />} />
         <Route path="/ordenes" element={<WorkOrderPage />} />
         <Route path="/inventario" element={<InventoryPage />} />
